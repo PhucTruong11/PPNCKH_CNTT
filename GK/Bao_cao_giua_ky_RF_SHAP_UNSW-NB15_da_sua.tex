@@ -1,0 +1,291 @@
+% Bien dich bang XeLaTeX. Moi hinh trong bao cao duoc ve truc tiep trong tep nay.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{DejaVu Serif}}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{float}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{0.25em}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\sv}{\textit{Nhận xét của sinh viên:}~}
+\newcommand{\baibao}{Agrawal và Mahapatra (2026)}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries BÁO CÁO GIỮA KỲ}\par
+\vspace{0.25cm}
+{\large Học phần Phương pháp nghiên cứu khoa học trong Công nghệ thông tin}\par
+\vspace{0.35cm}
+{\bfseries Phân tích bài báo về Random Forest, SHAP và phát hiện xâm nhập trên UNSW-NB15}
+\end{center}
+
+\section{Thông tin bài báo}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Tên bài báo & Employing Random Forest Machine Learning algorithm for Network Intrusion Detection Systems utilizing UNSW-NB15 dataset with Explainable Artificial Intelligence \\
+Tác giả & Niharika Agrawal và Sheila Mahapatra (Alliance University, Bengaluru, Ấn Độ) \\
+Nguồn công bố & \textit{Procedia Computer Science}, tập 283, tr. 1800--1809; kỷ yếu International Conference on Machine Learning and Data Engineering, Elsevier \\
+Năm công bố & 2026 \\
+DOI và bài chính thức & \href{https://doi.org/10.1016/j.procs.2026.06.255}{10.1016/j.procs.2026.06.255}; \href{https://www.sciencedirect.com/science/article/pii/S1877050926018879}{bài báo trên ScienceDirect} \cite{agrawal2026} \\
+Minh chứng chỉ mục & Nguồn \textit{Procedia Computer Science}, ISSN 1877-0509, có \href{https://www.scopus.com/sourceid/19700182801}{trang nguồn Scopus (ID 19700182801)}. Chỉ mục này xác nhận \emph{nguồn công bố}; chưa suy ra rằng riêng bài báo đã có bản ghi Scopus tại ngày tra cứu. \cite{scopusSource} \\
+CiteScore và SJR & CiteScore 2025: 3,9 (theo cổng nghiên cứu TU Dresden); SJR 2025: 0,426 (SCImago). Hai chỉ số thuộc hai hệ đo khác nhau. \cite{dresden,scimago} \\
+Lĩnh vực SCImago & Computer Science -- Computer Science (miscellaneous). SCImago xếp nguồn này vào loại ``Conferences and Proceedings''. \cite{scimago} \\
+\bottomrule
+\end{tabularx}
+
+\noindent\textit{Ngày tra cứu thông tin chỉ mục và chỉ số: 15/11/2026.}
+
+\section{Phân tích nội dung nghiên cứu}
+Các mục dưới đây tóm tắt nội dung bài báo \cite{agrawal2026}. Những nhận định của nhóm được ghi rõ là nhận xét của sinh viên.
+
+\begin{description}[style=nextline,leftmargin=0cm,labelsep=0.2cm,itemsep=0.4em]
+\item[Bối cảnh và vấn đề nghiên cứu.] IoT và hệ thống năng lượng thông minh (lưới điện thông minh, năng lượng tái tạo) kết nối nhiều thiết bị nên dễ bị tấn công mạng. Hệ thống phát hiện xâm nhập (IDS) dựa trên luật hoặc chữ ký không còn theo kịp các tấn công đa dạng. Các mô hình học sâu (DL) cho độ chính xác cao nhưng tốn tài nguyên và hoạt động như ``hộp đen''.
+
+\item[Khoảng trống nghiên cứu.] Thiếu mô hình IDS vừa chính xác, vừa nhẹ về tính toán, vừa giải thích được vì sao một luồng mạng bị xếp là bình thường hay tấn công, để nhà phân tích tin tưởng và kiểm toán được. Đây là khoảng trống \emph{do tác giả bài báo nêu}; bài chưa có phép đo thời gian hoặc tài nguyên để chứng minh ưu thế tính toán của mô hình đề xuất.
+
+\item[Mục tiêu nghiên cứu.] Đề xuất IDS dựa trên AI giải thích được (XAI) bằng cách kết hợp Random Forest (RFA) với SHAP trên UNSW-NB15, đạt hiệu năng cạnh tranh và cung cấp giải thích ở mức toàn cục lẫn từng mẫu.
+
+\item[Câu hỏi hoặc giả thuyết.] Bài báo không nêu câu hỏi hay giả thuyết một cách tường minh. \sv Có thể diễn đạt câu hỏi ngầm là: ``RFA kết hợp SHAP có đạt độ chính xác cạnh tranh mà vẫn giải thích được quyết định không?''
+
+\item[Đối tượng nghiên cứu.] Các luồng lưu lượng mạng (network flow) được phân loại thành bình thường hoặc một trong chín loại tấn công. Bài báo có cả mô tả theo hai lớp và kết quả đánh giá theo mười lớp; sự khác nhau này cần được làm rõ.
+
+\item[Dữ liệu.] Bài báo sử dụng UNSW-NB15 do Nour Moustafa và cộng sự xây dựng, gồm lưu lượng bình thường và chín loại tấn công: Fuzzers, Analysis, Backdoor, DoS, Exploits, Generic, Reconnaissance, Shellcode, Worms \cite{unswDataset,moustafa2015,moustafa2016}. Trang dữ liệu chính thức của UNSW mô tả 49 đặc trưng \emph{bao gồm nhãn lớp}, tập huấn luyện 175.341 mẫu và tập kiểm tra chuẩn 82.332 mẫu \cite{unswDataset}. Báo cáo phân loại trong bài báo có 35.069 mẫu; bài chưa nêu đủ quy trình chia tập để xác định nguồn gốc của tập đánh giá này.
+
+\item[Biến và đặc trưng quan trọng.] sbytes (byte nguồn), rate, sttl, dttl, ct\_state\_ttl, dur, sload, tcprtt, ackdat\ldots{} Theo các hình SHAP và tầm quan trọng đặc trưng của bài báo, sbytes, rate và ct\_state\_ttl ảnh hưởng mạnh tới dự đoán. \sv Sự xuất hiện của id, label và attack\_cat trong các hình giải thích là dấu hiệu cần kiểm tra lại tập đặc trưng đầu vào.
+
+\item[Phương pháp.] Bài báo mô tả chuỗi tiền xử lý (làm sạch, chuẩn hóa, mã hóa, cân bằng) $\rightarrow$ huấn luyện Random Forest gồm nhiều cây $\rightarrow$ dùng SHAP để phân rã đầu ra của mô hình thành giá trị nền và đóng góp của từng đặc trưng $\rightarrow$ trực quan hóa bằng Bee Swarm, Waterfall, Stacked Bar, Decision và Force plot. Môi trường được nêu là Python 3.10 trên Google Colab. Bài không cung cấp đủ siêu tham số hoặc mã để tái lập đầy đủ quy trình.
+
+\item[Chỉ số đánh giá.] Accuracy, precision, recall, F1-score, ma trận nhầm lẫn (CM) và báo cáo phân loại (CR).
+
+\item[Kết quả chính.] Tóm tắt bài báo nêu accuracy 88\%, precision 0,86, recall 0,84 và F1-score 0,85. Fig.~2 của bài ghi train score 0,90; accuracy 0,88; precision và recall 0,88; F1-score 0,87. Fig.~3 cho weighted-F1 0,87 nhưng macro-F1 chỉ 0,66. Các cách tính và tập đánh giá đứng sau những số này không được bài báo giải thích rõ. Các hình SHAP nhấn mạnh sbytes, rate và ct\_state\_ttl; tuy nhiên việc có nhãn hoặc mã định danh trong hình làm yếu đi cách diễn giải này.
+\end{description}
+
+\section{Hai hình được vẽ lại}
+
+\subsection{Hình 1: Quy trình nghiên cứu, vẽ lại từ Fig.~1}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=blue!55!black,fill=blue!6,rounded corners=2pt,align=center,
+              minimum width=7.7cm,minimum height=0.73cm,font=\small},
+  smallbox/.style={draw=violet!60!black,fill=violet!7,rounded corners=2pt,
+              align=center,text width=3.55cm,minimum height=0.8cm,font=\footnotesize},
+  arrow/.style={-{Latex[length=2.5mm]},thick}
+]
+\node[box,fill=yellow!12] (data) at (0,0) {Bắt đầu: dữ liệu UNSW-NB15};
+\node[box] (prep) at (0,-1.15) {Tiền xử lý dữ liệu};
+\node[box] (rf) at (0,-2.30) {Xây dựng mô hình Random Forest};
+\node[box,fill=green!8] (shap) at (0,-3.45) {Tầng XAI: tích hợp SHAP};
+\node[box,fill=green!8] (viz) at (0,-4.60) {Trực quan hóa để diễn giải};
+\node[smallbox] (bee) at (-4.15,-6.02) {Bee Swarm Plot};
+\node[smallbox] (water) at (0,-6.02) {Waterfall Plot};
+\node[smallbox] (other) at (4.15,-6.02) {Decision, feature importance và các hình khác};
+\node[box] (link) at (0,-7.46) {Liên kết kết quả};
+\node[box,fill=red!6] (interpret) at (0,-8.61) {Diễn giải kết hợp RFA, XAI và SHAP};
+\draw[arrow] (data) -- (prep);
+\draw[arrow] (prep) -- (rf);
+\draw[arrow] (rf) -- (shap);
+\draw[arrow] (shap) -- (viz);
+\draw[arrow] (viz.south) -- (water.north);
+\draw[arrow] (viz.south) -- ++(0,-0.35) -| (bee.north);
+\draw[arrow] (viz.south) -- ++(0,-0.35) -| (other.north);
+\draw[arrow] (bee.south) |- (link.west);
+\draw[arrow] (water.south) -- (link.north);
+\draw[arrow] (other.south) |- (link.east);
+\draw[arrow] (link) -- (interpret);
+\end{tikzpicture}
+\caption{Quy trình RFA và SHAP do nhóm vẽ lại bằng TikZ từ Fig.~1, tr.~1803 của \baibao{} \cite{agrawal2026}.}
+\label{fig:workflow}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.2cm]
+\item \textbf{Vị trí hình gốc:} Mục 4 (Methodology Followed), Fig.~1, tr.~1803.
+\item \textbf{Mục đích:} Cho thấy toàn bộ chuỗi xử lý từ dữ liệu tới diễn giải kết quả.
+\item \textbf{Thông tin thể hiện:} Dữ liệu UNSW-NB15, tiền xử lý, RFA, tầng SHAP, các dạng trực quan hóa, liên kết kết quả và diễn giải.
+\item \textbf{Cách tái tạo:} Dựng lại các hộp, nhánh và mũi tên trực tiếp bằng TikZ trong chính tệp \LaTeX{} này. Hình không dùng dữ liệu số.
+\item \textbf{Ý nghĩa kết quả:} Quy trình tách bước dự đoán bằng RFA khỏi bước diễn giải bằng SHAP.
+\item \textbf{Kết luận khoa học:} SHAP được dùng để giải thích đầu ra của mô hình đã huấn luyện, không phải một thuật toán huấn luyện thay thế RFA.
+\item \textbf{Giống và khác hình gốc:} Giữ thứ tự và nội dung các khối chính; thay kiểu chữ, màu và dịch nhãn sang tiếng Việt. Nhóm không coi thay đổi bố cục là một kết quả thực nghiệm mới.
+\end{enumerate}
+
+\subsection{Hình 2: SHAP waterfall, vẽ lại từ Fig.~6}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+ width=10.5cm,height=10.2cm,
+ xmin=0.35,xmax=0.85,ymin=-0.8,ymax=10.3,
+ xlabel={Giá trị đầu ra được bài báo diễn giải là xác suất tấn công},
+ xlabel style={font=\small},
+ ytick={0,1,2,3,4,5,6,7,8,9},
+ yticklabels={118 đặc trưng khác,sload,ackdat,dur,tcprtt,rate,dttl,sttl,ct\_state\_ttl,id},
+ yticklabel style={font=\small},xticklabel style={font=\small},
+ xmajorgrids=true,grid style={gray!25},axis y line=left,
+ ytick style={draw=none},
+ clip=false]
+\path[fill=red!75] (axis cs:0.397,-0.29) rectangle (axis cs:0.517,0.29);
+\path[fill=red!75] (axis cs:0.517,0.71) rectangle (axis cs:0.537,1.29);
+\path[fill=red!75] (axis cs:0.537,1.71) rectangle (axis cs:0.557,2.29);
+\path[fill=red!75] (axis cs:0.557,2.71) rectangle (axis cs:0.577,3.29);
+\path[fill=red!75] (axis cs:0.577,3.71) rectangle (axis cs:0.607,4.29);
+\path[fill=red!75] (axis cs:0.607,4.71) rectangle (axis cs:0.637,5.29);
+\path[fill=blue!65] (axis cs:0.597,5.71) rectangle (axis cs:0.637,6.29);
+\path[fill=blue!65] (axis cs:0.537,6.71) rectangle (axis cs:0.597,7.29);
+\path[fill=red!75] (axis cs:0.537,7.71) rectangle (axis cs:0.607,8.29);
+\path[fill=red!75] (axis cs:0.607,8.71) rectangle (axis cs:0.807,9.29);
+\draw[dashed,gray] (axis cs:0.397,-0.5) -- (axis cs:0.397,0.5);
+\draw[dashed,gray] (axis cs:0.807,8.5) -- (axis cs:0.807,9.8);
+\node[font=\scriptsize,anchor=south] at (axis cs:0.397,-0.6) {$E[f(x)]=0{,}397$};
+\node[font=\scriptsize,anchor=south] at (axis cs:0.807,9.42) {$f(x)\approx0{,}807$};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.519,0) {$+0{,}12$};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.539,1) {$+0{,}02$};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.559,2) {$+0{,}02$};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.579,3) {$+0{,}02$};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.609,4) {$+0{,}03$};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.639,5) {$+0{,}03$};
+\node[font=\scriptsize,anchor=east] at (axis cs:0.594,6) {$-0{,}04$};
+\node[font=\scriptsize,anchor=east] at (axis cs:0.534,7) {$-0{,}06$};
+\node[font=\scriptsize,anchor=west] at (axis cs:0.609,8) {$+0{,}07$};
+\node[font=\scriptsize,anchor=east] at (axis cs:0.803,9) {$+0{,}20$};
+\end{axis}
+\end{tikzpicture}
+\caption{Waterfall do nhóm tái cấu trúc bằng pgfplots từ các giá trị đọc và làm tròn trên Fig.~6, tr.~1805 của \baibao{} \cite{agrawal2026}. Đỏ: đóng góp dương; xanh: đóng góp âm.}
+\label{fig:waterfall}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.2cm]
+\item \textbf{Vị trí hình gốc:} Mục 5.2 (Waterfall Plot), Fig.~6, tr.~1805.
+\item \textbf{Mục đích:} Phân rã đầu ra của mô hình cho một mẫu thành giá trị nền và đóng góp từng đặc trưng.
+\item \textbf{Thông tin thể hiện:} Giá trị nền $E[f(x)]=0{,}397$, đầu ra tác giả ghi $f(x)=0{,}81$ và các giá trị SHAP trên hình.
+\item \textbf{Cách tái tạo:} Đọc thủ công, làm tròn đến hai chữ số thập phân và dựng thanh cộng dồn bằng pgfplots. Các đóng góp là: id $+0{,}20$; ct\_state\_ttl $+0{,}07$; sttl $-0{,}06$; dttl $-0{,}04$; rate và tcprtt mỗi biến $+0{,}03$; dur, ackdat, sload mỗi biến $+0{,}02$; 118 đặc trưng còn lại $+0{,}12$. Nhóm không chạy lại SHAP vì không có mã và mô hình của tác giả. Kết quả cộng từ số làm tròn là $0{,}807$, xấp xỉ $0{,}81$.
+\item \textbf{Ý nghĩa kết quả:} Trong biểu diễn này, id tạo đóng góp dương lớn nhất. Vì id là mã định danh, ý nghĩa dự đoán của nó cần được kiểm tra kỹ.
+\item \textbf{Kết luận khoa học:} Biểu đồ giúp giải thích một đầu ra cụ thể, nhưng không chứng minh mô hình tổng quát hóa tốt. \sv Bài báo đánh giá mười lớp nhưng diễn giải hình như bài toán nhị phân; chưa đủ thông tin để khẳng định lớp đầu ra của waterfall là ``tấn công''.
+\item \textbf{Giống và khác hình gốc:} Giữ các tên biến, dấu và độ lớn đóng góp đọc được; khác ở kiểu đồ họa, nhãn tiếng Việt và phép cộng dùng số đã làm tròn. ``118 đặc trưng khác'' là nhãn trên hình của tác giả, không được đồng nhất trực tiếp với 49 đặc trưng gốc trước mã hóa.
+\end{enumerate}
+
+\section{Hình minh họa mới do sinh viên đề xuất}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+ width=12.6cm,height=8cm,xmode=log,
+ xmin=15,xmax=20000,ymin=0.15,ymax=1.07,
+ xlabel={Số mẫu của lớp (support, thang log)},ylabel={F1-score},
+ grid=both,grid style={gray!20},
+ legend style={font=\scriptsize,at={(0.03,0.97)},anchor=north west,fill=white},
+ tick label style={font=\small},label style={font=\small},clip=false]
+\addplot[red,dashed,thick,forget plot] coordinates {(15,0.66) (20000,0.66)};
+\addplot[blue,dashed,thick,forget plot] coordinates {(15,0.87) (20000,0.87)};
+\node[font=\scriptsize,red,anchor=west] at (axis cs:18,0.675) {macro-F1 = 0,66};
+\node[font=\scriptsize,blue,anchor=west] at (axis cs:18,0.885) {weighted-F1 = 0,87};
+\addplot[only marks,mark=*,mark size=3pt,orange!85!red] coordinates {(428,0.35) (379,0.26) (2482,0.30) (21,0.45)};
+\addlegendentry{Recall dưới 0,5}
+\addplot[only marks,mark=*,mark size=3pt,green!55!black] coordinates {(6588,0.76) (3669,0.93) (7963,0.99) (11223,1.00) (2074,0.83) (242,0.78)};
+\addlegendentry{Recall từ 0,5 trở lên}
+\node[font=\scriptsize,anchor=south west] at (axis cs:428,0.35) {L0};
+\node[font=\scriptsize,anchor=north east] at (axis cs:379,0.26) {L1};
+\node[font=\scriptsize,anchor=north west] at (axis cs:2482,0.30) {L2};
+\node[font=\scriptsize,anchor=north east] at (axis cs:6588,0.76) {L3};
+\node[font=\scriptsize,anchor=south east] at (axis cs:3669,0.93) {L4};
+\node[font=\scriptsize,anchor=south east] at (axis cs:7963,0.99) {L5};
+\node[font=\scriptsize,anchor=south west] at (axis cs:11223,1.00) {L6};
+\node[font=\scriptsize,anchor=north east] at (axis cs:2074,0.83) {L7};
+\node[font=\scriptsize,anchor=south west] at (axis cs:242,0.78) {L8};
+\node[font=\scriptsize,anchor=south west] at (axis cs:21,0.45) {L9};
+\end{axis}
+\end{tikzpicture}
+\caption{Hình mới do nhóm xây dựng từ F1-score, recall và support của mười nhãn số trong Fig.~3, tr.~1804 của \baibao{} \cite{agrawal2026}. L0--L9 là nhãn đúng như bài gốc; màu biểu thị hai mức recall.}
+\label{fig:f1support}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Nhãn trong bài & Precision & Recall & F1-score & Support \\
+\midrule
+0 & 0,70 & 0,23 & 0,35 & 428 \\
+1 & 0,74 & 0,16 & 0,26 & 379 \\
+2 & 0,41 & 0,24 & 0,30 & 2.482 \\
+3 & 0,66 & 0,89 & 0,76 & 6.588 \\
+4 & 0,96 & 0,90 & 0,93 & 3.669 \\
+5 & 1,00 & 0,98 & 0,99 & 7.963 \\
+6 & 1,00 & 1,00 & 1,00 & 11.223 \\
+7 & 0,92 & 0,75 & 0,83 & 2.074 \\
+8 & 0,75 & 0,81 & 0,78 & 242 \\
+9 & 0,47 & 0,43 & 0,45 & 21 \\
+\midrule
+Macro avg & 0,76 & 0,64 & 0,66 & 35.069 \\
+Weighted avg & 0,88 & 0,88 & 0,87 & 35.069 \\
+\bottomrule
+\end{tabular}
+\caption{Số liệu dùng để dựng Hình~\ref{fig:f1support}, đọc từ Fig.~3 của bài báo gốc \cite{agrawal2026}. Các giá trị được giữ ở hai chữ số thập phân như hình gốc.}
+\label{tab:f1data}
+\end{table}
+
+\begin{description}[style=nextline,leftmargin=0cm,labelsep=0.2cm,itemsep=0.4em]
+\item[Lý do đề xuất.] Bài báo nhấn mạnh accuracy 88\%, nhưng báo cáo phân loại cho thấy macro-F1 chỉ 0,66 và hiệu năng giữa các lớp rất khác nhau. Bài không có hình đặt F1 từng lớp cạnh kích thước lớp.
+\item[Dữ liệu sử dụng.] F1-score, recall và support của mười nhãn số từ Fig.~3 được ghi ở Bảng~\ref{tab:f1data}. Macro-F1 và weighted-F1 được bài báo ghi là 0,66 và 0,87. Không có mã hóa nhãn do tác giả công bố nên hình dùng L0--L9 thay vì gán tên loại lưu lượng.
+\item[Cách xây dựng.] Trục hoành là support theo thang log; trục tung là F1; màu phân nhóm theo recall. Hai đường ngang là macro-F1 và weighted-F1. Toàn bộ hình dựng bằng pgfplots trong tệp này.
+\item[Giá trị thông tin.] Các nhãn lớn L4--L6 có F1 từ 0,93 đến 1,00 và góp phần làm weighted-F1 cao. L0--L2 có F1 chỉ 0,26--0,35; L2 có 2.482 mẫu nhưng recall chỉ 0,24. Tương quan hạng Spearman giữa support và F1 xấp xỉ $\rho=0{,}64$ ($p\approx0{,}048$, $n=10$), chỉ dùng để mô tả mười điểm dữ liệu, không chứng minh quan hệ nhân quả.
+\item[Bổ sung so với bài gốc.] Hình cho thấy accuracy và weighted-F1 có thể che khuất hiệu năng thấp ở một số lớp. Với IDS, recall thấp cần được thảo luận vì có thể dẫn đến bỏ sót tấn công, tùy lớp nào tương ứng với mỗi nhãn số.
+\end{description}
+
+\noindent\sv Support 35.069 mẫu gần đúng 20\% của 175.341 mẫu trong tập huấn luyện UNSW-NB15, còn tập kiểm tra chuẩn có 82.332 mẫu \cite{unswDataset}. Điều này \emph{gợi ý}, nhưng không chứng minh, rằng tác giả đã tách 20\% từ tập huấn luyện. Nếu nhãn được mã hóa theo thứ tự chữ cái, L6 có thể tương ứng Normal; nhóm chưa có mã nguồn để xác nhận, vì vậy không dùng giả định này làm kết luận của hình.
+
+\section{Đánh giá và phản biện bài báo}
+
+\subsection{Điểm mạnh}
+\begin{itemize}[leftmargin=1.2cm]
+\item Chọn hướng kết hợp mô hình cây với SHAP, trình bày giải thích ở cả mức toàn cục và từng mẫu.
+\item Dùng nhiều dạng trực quan SHAP, giúp người đọc quan sát đóng góp của đặc trưng từ nhiều góc nhìn.
+\item Dùng bộ dữ liệu công khai UNSW-NB15, có tham chiếu nhiều nghiên cứu trên cùng bộ dữ liệu \cite{unswDataset}.
+\end{itemize}
+
+\subsection{Hạn chế và điểm cần phản biện}
+\begin{itemize}[leftmargin=1.2cm,itemsep=0.45em]
+\item \textbf{Số liệu không nhất quán.} Tóm tắt và kết luận ghi precision 0,86, recall 0,84, F1 0,85; Fig.~2 ghi 0,88/0,88/0,87; Fig.~3 cho weighted average 0,88/0,88/0,87 và macro average 0,76/0,64/0,66. Không rõ bộ số ở tóm tắt được tính trên tập nào và theo cách lấy trung bình nào.
+\item \textbf{Bài toán phân loại chưa rõ.} Phần giải thích SHAP nói theo hai lớp Normal/Attack, còn Fig.~3--4 có mười lớp. Phần mô tả dữ liệu nói Normal = 0, nhưng support của các lớp lại gợi ý một cách mã hóa khác. Không thể khẳng định tên lớp từ nhãn số khi chưa có bảng ánh xạ hoặc mã nguồn.
+\item \textbf{Dấu hiệu rò rỉ biến đích hoặc đặc trưng định danh.} Fig.~5 có ``label'', Fig.~6 có ``id'', Fig.~12 đặt ``attack\_cat'' ở đầu biểu đồ tầm quan trọng. ``label'' và ``attack\_cat'' là các cột nhãn trong UNSW-NB15; ``id'' là mã định danh. Sự xuất hiện của chúng trong hình giải thích là dấu hiệu nghiêm trọng cần kiểm tra. Chưa có mã nguồn nên chưa thể kết luận chắc chắn các cột này đã được đưa vào huấn luyện.
+\item \textbf{Lỗi công thức.} Công thức (2) ghi $G(p)=\sum_k p_k^2$, trong khi độ tạp Gini phải là $G(p)=1-\sum_k p_k^2$. Công thức (3) dùng $M$ cho số đặc trưng, trùng ký hiệu $M$ là số cây ở công thức (1).
+\item \textbf{Mô tả hình chưa khớp.} Mục 5.3 mô tả Stacked Bar Plot như biểu đồ đếm theo hạng mục, nhưng Fig.~7 là biểu đồ mean($|\mathrm{SHAP}|$) theo lớp. Mục 5.7 nói pair plot so sánh Normal với Attack, nhưng nhãn hình ghi ``Excluding Normal''.
+\item \textbf{Hai biểu đồ Force chưa nhất quán.} Fig.~10 và Fig.~11 được mô tả là cùng mẫu thứ 21, lần lượt cho lớp 0 và lớp 1, với đầu ra 0,85 và 0,08. Nếu đây là hai xác suất bổ sung của cùng một mô hình nhị phân thì tổng phải bằng 1; ở đây tổng là 0,93. Bài cần làm rõ lớp đầu ra, thang đo và liệu các hình có từ cùng một lần chạy không.
+\item \textbf{Thiếu khả năng tái lập và kiểm soát thực nghiệm.} Bài không nêu đầy đủ siêu tham số, cách chia dữ liệu, hạt giống ngẫu nhiên, quy trình chọn đặc trưng, kiểm định chéo hoặc mã nguồn. Support 35.069 ở Fig.~3 không khớp kích thước tập kiểm tra chuẩn 82.332 do UNSW công bố \cite{unswDataset}; cách hình thành tập đánh giá cần được giải thích.
+\item \textbf{So sánh và tuyên bố triển khai còn yếu.} Bảng 5 so sánh các mô hình khác chủ yếu bằng nhãn định tính, không dùng cùng bộ chia và cùng điều kiện đo. Các nhận định ``nhẹ'', ``CPU only'' và ``phù hợp thời gian thực'' chưa được hỗ trợ bằng thời gian huấn luyện, suy luận hoặc tài nguyên sử dụng.
+\item \textbf{Hiệu năng các lớp không đồng đều.} Macro-F1 là 0,66; recall của L0--L2 lần lượt chỉ 0,23; 0,16; 0,24. Báo cáo nhấn accuracy 88\% mà chưa phân tích đầy đủ tác động của các lớp yếu đối với IDS.
+\item \textbf{Diễn giải vượt ngoài bằng chứng.} Một số đặc trưng được gắn với hành vi ``lành tính'' hay ``tấn công'' mà không kiểm chứng độc lập. Liên hệ SDG-7 và lưới điện thông minh là lập luận ứng dụng; UNSW-NB15 không phải tập lưu lượng chuyên biệt của hệ thống năng lượng.
+\end{itemize}
+
+\subsection{Đề xuất cải tiến}
+\begin{itemize}[leftmargin=1.2cm]
+\item Công bố mã và danh sách cột đầu vào; loại id, label, attack\_cat khỏi đặc trưng nếu các cột này có mặt, rồi huấn luyện và tính lại SHAP.
+\item Công bố ánh xạ nhãn 0--9, quy trình chia tập, hạt giống ngẫu nhiên, siêu tham số và kết quả trên tập kiểm tra chuẩn 82.332 mẫu.
+\item Báo cáo macro-F1, recall theo lớp và ma trận nhầm lẫn chuẩn hóa theo hàng; đánh giá lặp lại để thể hiện độ biến thiên.
+\item So sánh Random Forest với XGBoost và một mô hình học sâu trên cùng dữ liệu, cùng cách tiền xử lý, kèm thời gian huấn luyện và suy luận.
+\item Thử trọng số lớp hoặc kỹ thuật lấy mẫu lại trong phạm vi tập huấn luyện, tránh để dữ liệu kiểm tra tham gia bước cân bằng; đánh giá riêng ảnh hưởng lên các lớp khó.
+\end{itemize}
+
+\renewcommand{\refname}{6. Tài liệu tham khảo}
+\begingroup\raggedright
+\begin{thebibliography}{9}
+\bibitem{agrawal2026} N. Agrawal and S. Mahapatra, ``Employing Random Forest Machine Learning algorithm for Network Intrusion Detection Systems utilizing UNSW-NB15 dataset with Explainable Artificial Intelligence,'' \textit{Procedia Computer Science}, vol. 283, pp. 1800--1809, 2026, doi: \href{https://doi.org/10.1016/j.procs.2026.06.255}{10.1016/j.procs.2026.06.255}.
+\bibitem{moustafa2015} N. Moustafa and J. Slay, ``UNSW-NB15: a comprehensive data set for network intrusion detection systems (UNSW-NB15 network data set),'' in \textit{Proc. Military Communications and Information Systems Conference (MilCIS)}, IEEE, 2015.
+\bibitem{moustafa2016} N. Moustafa and J. Slay, ``The evaluation of Network Anomaly Detection Systems: Statistical analysis of the UNSW-NB15 data set and the comparison with the KDD99 data set,'' \textit{Information Security Journal: A Global Perspective}, vol. 25, nos. 1--3, pp. 18--31, 2016.
+\bibitem{unswDataset} UNSW Research, ``The UNSW-NB15 Dataset.'' [Online]. Available: \url{https://research.unsw.edu.au/projects/unsw-nb15-dataset}. Accessed: Nov. 15, 2026.
+\bibitem{scopusSource} Scopus, ``Procedia Computer Science, source ID 19700182801.'' [Online]. Available: \url{https://www.scopus.com/sourceid/19700182801}. Accessed: Nov. 15, 2026.
+\bibitem{scimago} SCImago Journal \& Country Rank, ``Procedia Computer Science.'' [Online]. Available: \url{https://www.scimagojr.com/journalsearch.php?q=19700182801&tip=sid}. Accessed: Nov. 15, 2026.
+\bibitem{dresden} TU Dresden Research Portal, ``Procedia Computer Science: Scopus rating (2025).'' [Online]. Available: \href{https://fis.tu-dresden.de/portal/en/journals/procedia-computer-science(dab535e8-6ef7-40bb-b7c9-31ec652d605a).html}{trang thông tin của TU Dresden}. Accessed: Nov. 15, 2026.
+\end{thebibliography}
+\endgroup
+
+\end{document}
