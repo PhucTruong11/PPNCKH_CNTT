@@ -1,0 +1,508 @@
+% !TeX program = xelatex
+\documentclass[12pt,a4paper]{article}
+\usepackage[top=2.5cm,bottom=2.1cm,left=2.65cm,right=2.35cm,headheight=34pt,headsep=16pt,footskip=22pt]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{DejaVu Serif}}
+\usepackage{amsmath,booktabs,longtable,tabularx,array,enumitem}
+\usepackage{tikz,float,graphicx,fancyhdr}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Thuyết minh đề tài Random Forest và trọng số lớp trên UNSW-NB15},pdfauthor={Trương Trọng Phúc, Lý Nguyễn, Nguyễn Thành Nhân, Đàm Hào Nguyên}}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\definecolor{CoverBlue}{HTML}{263CBF}
+\setcounter{tocdepth}{2}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{0.2em}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.2}
+\linespread{1.25}
+\setlist[itemize]{leftmargin=1cm,itemsep=0.1em,topsep=0.2em}
+\setlist[enumerate]{leftmargin=1cm,itemsep=0.1em,topsep=0.2em}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{-2.8ex plus -1ex minus -.2ex}{1.2ex plus .2ex}{\normalfont\fontsize{14}{18}\selectfont\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-2.2ex plus -.7ex minus -.2ex}{.8ex plus .2ex}{\normalfont\normalsize\bfseries}}
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname\csname #1@dot\endcsname\quad}
+\newcommand{\section@dot}{.}
+\let\report@sectiontoc\l@section
+\renewcommand*\l@section[2]{\begingroup
+  \let\report@numberline\numberline
+  \renewcommand*\numberline[1]{\report@numberline{##1.}}
+  \report@sectiontoc{#1}{#2}\endgroup}
+\renewcommand{\fnum@table}{\textbf{\tablename~\thetable}}
+\renewcommand{\fnum@figure}{\textbf{\figurename~\thefigure}}
+\makeatother
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\begingroup\linespread{1}\fontsize{10.5}{17}\selectfont\ttfamily
+  \renewcommand{\arraystretch}{1}%
+  \raisebox{-1mm}{\includegraphics[width=7mm]{images/logoITSGU.png}}\hspace{2mm}%
+  \begin{tabular}[b]{@{}l@{}}Trường Đại học Sài Gòn\\Khoa Công nghệ thông tin\end{tabular}\endgroup}
+\fancyfoot[L]{\fontsize{8}{10}\selectfont\ttfamily Bài tập cuối kỳ môn Phương pháp nghiên cứu khoa học trong CNTT}
+\fancyfoot[R]{\fontsize{8}{10}\selectfont\ttfamily Trang \thepage/\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\topic}{Đánh giá ảnh hưởng của trọng số lớp đến hiệu quả phát hiện xâm nhập mạng bằng Random Forest trên UNSW-NB15 với giải thích SHAP}
+\newcommand{\code}[1]{{\small\ttfamily #1}}
+\newcommand{\bangtrong}{\rule{2.5cm}{0.3pt}}
+\newcounter{form}
+\newcommand{\formcaption}[1]{\refstepcounter{form}\begin{center}\small\bfseries Biểu~\theform: #1\end{center}}
+\newcommand{\formbox}[1]{\tikz[baseline=-0.45ex]{\draw[line width=0.4pt] (0,0) rectangle (0.24,0.24);\ifnum#1=1\relax\draw[line width=0.45pt] (0.025,0.025)--(0.215,0.215) (0.025,0.215)--(0.215,0.025);\fi}}
+
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \linespread{1}\selectfont
+  \setlength{\tabcolsep}{6pt}
+  \thispagestyle{empty}
+  \begin{center}
+    {\normalsize TRƯỜNG ĐẠI HỌC SÀI GÒN}\\[3pt]
+    {\normalsize KHOA CÔNG NGHỆ THÔNG TIN}\\[16mm]
+    \includegraphics[width=32mm]{images/logoITSGU.png}
+  \end{center}
+
+  \vspace{11mm}
+  \begin{center}
+    \color{CoverBlue}
+    {\Large\bfseries PHƯƠNG PHÁP NGHIÊN CỨU KHOA HỌC}\\[1mm]
+    {\Large\bfseries TRONG CÔNG NGHỆ THÔNG TIN}\\[3mm]
+    \rule{\textwidth}{0.5pt}\\[4mm]
+    {\large\bfseries BÁO CÁO CUỐI KỲ}\\[6mm]
+    {\Large\bfseries\topic\par}\vspace{4mm}
+    \rule{\textwidth}{0.5pt}\\[4mm]
+    {\normalsize Thuyết minh đề tài nghiên cứu khoa học cấp trường của sinh viên}
+  \end{center}
+
+  \vfill
+  {\color{CoverBlue}\small
+    \hfill\begin{tabular}{@{}lll@{}}
+      \textbf{Giảng viên:} & \multicolumn{2}{l}{Vũ Ngọc Thanh Sang}\\[3mm]
+      \textbf{Sinh viên:} & Trương Trọng Phúc & MSSV: 3124410287\\[1.5mm]
+      & Lý Nguyễn & MSSV: 3124410241\\[1.5mm]
+      & Nguyễn Thành Nhân & MSSV: 3124410249\\[1.5mm]
+      & Đàm Hào Nguyên & MSSV: 3124410234
+    \end{tabular}
+  }
+
+  \vspace{11mm}
+  \begin{center}
+    {\small TP. HỒ CHÍ MINH, THÁNG 12/2026}
+  \end{center}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\pagestyle{empty}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\begin{center}
+{\fontsize{14}{18}\selectfont\bfseries THUYẾT MINH ĐỀ TÀI NGHIÊN CỨU KHOA HỌC}\\
+{\fontsize{14}{18}\selectfont\bfseries CẤP TRƯỜNG CỦA SINH VIÊN}
+\end{center}
+\vspace{4mm}
+
+\section{Tên đề tài}\label{form:topic}
+\topic.
+
+\section{Lĩnh vực nghiên cứu}
+Lĩnh vực nghiên cứu được xác định là \textbf{Khoa học Kỹ thuật và Công nghệ}, thuộc ngành Công nghệ thông tin, hướng an toàn thông tin, học máy và trí tuệ nhân tạo giải thích được.
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}X X@{}}
+\formbox{0}\ Khoa học Tự nhiên & \formbox{1}\ \textbf{Khoa học Kỹ thuật và Công nghệ}\\[2mm]
+\formbox{0}\ Khoa học Y, dược & \formbox{0}\ Khoa học Nông nghiệp\\[2mm]
+\formbox{0}\ Khoa học Xã hội & \formbox{0}\ Khoa học Nhân văn
+\end{tabularx}
+
+\noindent Loại đề tài: \formbox{0}\ A1\qquad \formbox{1}\ B1\qquad \formbox{0}\ B2\qquad \formbox{0}\ C.
+
+\noindent{\small\itshape Phân loại đề tài được xác định theo kết quả xét duyệt của Trường.}
+
+\section{Thời gian thực hiện}
+Dự kiến 03 tháng (12 tuần), kể từ ngày bắt đầu theo lịch được duyệt.
+
+\section{Chủ nhiệm đề tài}
+\noindent\textbf{Họ và tên:} Trương Trọng Phúc.\\
+\textbf{Chương trình đào tạo:} Công nghệ thông tin.\\
+\textbf{MSSV:} 3124410287\hfill \textbf{Lớp:} DCT1241\hfill \textbf{Khoa:} Công nghệ thông tin.\\
+\textbf{Điện thoại di động:} 0961253087\hfill \textbf{E-mail:} \href{mailto:truongtrongphuc584@gmail.com}{truongtrongphuc584@gmail.com}.
+
+\section{Các thành viên tham gia thực hiện đề tài}
+Biểu~\ref{form:membercaption} dùng năm ký hiệu theo Mục~\ref{sec:contents}. \textbf{N1} gồm tổng quan tài liệu và kiểm tra dữ liệu UNSW-NB15. Ở \textbf{N2}, nhóm thử nghiệm ba cách đặt trọng số lớp cho Random Forest. \textbf{N3} đánh giá hiệu quả và phân tích lỗi theo lớp. \textbf{N4} dùng SHAP để giải thích dự đoán. \textbf{N5} tổng hợp kết quả, hoàn thiện báo cáo và bàn giao mã nguồn.
+
+\formcaption{Danh sách thành viên tham gia thực hiện đề tài}\label{form:membercaption}
+\clearpage
+
+\phantomsection\label{form:members}
+\begingroup\small\linespread{1}\selectfont
+\noindent
+\begin{tabularx}{\textwidth}{|C{0.8cm}|L{2.7cm}|L{2.6cm}|Y|C{1.2cm}|}
+\hline
+\textbf{STT} & \textbf{Họ và tên} & \textbf{Đơn vị (MSSV, lớp, CTĐT)} & \textbf{Nội dung nghiên cứu cụ thể được giao} & \textbf{Chữ ký} \\ \hline
+1 & Trương Trọng Phúc & 3124410287\newline DCT1241\newline CNTT & Chủ nhiệm; phụ trách N1; điều phối tiến độ, tổng hợp N5 và rà tính nhất quán của thuyết minh. & \\ \hline
+2 & Lý Nguyễn & 3124410241\newline DCT1244\newline CNTT & Phụ trách N2: tiền xử lý, bộ chia và ba cấu hình Random Forest; phối hợp N1. & \\ \hline
+3 & Nguyễn Thành Nhân & 3124410249\newline DCT1246\newline CNTT & Phụ trách N3: chỉ số, thời gian và phân tích lỗi theo lớp; phối hợp N2. & \\ \hline
+4 & Đàm Hào Nguyên & 3124410234\newline DCT1244\newline CNTT & Phụ trách N4: SHAP và trực quan hóa; phối hợp N3 và hoàn thiện N5. & \\ \hline
+\end{tabularx}
+\endgroup
+
+\section{Mô tả năng lực nghiên cứu chủ nhiệm và các thành viên}\label{form:capabilities}
+\textbf{Trương Trọng Phúc (chủ nhiệm đề tài):} đã cùng nhóm đọc bài báo về Random Forest kết hợp SHAP trên UNSW-NB15, đối chiếu các chỉ số và phân tích tính nhất quán của kết quả trong bài tập giữa kỳ. Trong đề tài này, Phúc phụ trách tổng hợp tài liệu, đặt câu hỏi nghiên cứu, điều phối tiến độ và tổng hợp sản phẩm bàn giao.
+
+\textbf{Lý Nguyễn:} được phân công chuẩn bị dữ liệu và mô hình. Công việc dự kiến gồm kiểm tra lược đồ, nhãn, trùng lặp, thiết lập bộ chia và xây dựng pipeline tiền xử lý cho ba chế độ trọng số. Kỹ năng cần củng cố là tổ chức thí nghiệm Python có thể chạy lại và kiểm soát rò rỉ dữ liệu.
+
+\textbf{Nguyễn Thành Nhân:} được phân công đánh giá và phân tích sai số, kế thừa việc nhóm đã đối chiếu chỉ số tổng hợp với kết quả theo lớp ở giữa kỳ. Nhiệm vụ dự kiến là lập bảng precision, recall, F1, ma trận nhầm lẫn, đo thời gian và phân tích độ biến thiên giữa các lần chạy.
+
+\textbf{Đàm Hào Nguyên:} được phân công giải thích mô hình và trình bày hình minh họa, dựa trên nội dung SHAP mà nhóm đã phân tích và tái cấu trúc ở giữa kỳ. Công việc dự kiến gồm chọn mẫu, kiểm tra ánh xạ lớp và tính cộng, dựng hình SHAP, tài liệu hóa và phối hợp hoàn thiện N5.
+
+Các nhiệm vụ trên là phân công dự kiến. Nhóm sẽ củng cố kỹ năng thực nghiệm trong hai tuần đầu. Các thành viên chưa kê khai công bố khoa học cá nhân.
+
+\clearpage
+\formcaption{Thông tin cán bộ hướng dẫn}\label{form:advisorcaption}
+\phantomsection\label{form:advisor}
+\begingroup\small\linespread{1}\selectfont
+\noindent
+\begin{tabularx}{\textwidth}{|Y|L{3cm}|L{4cm}|C{1.7cm}|}
+\hline
+\textbf{Họ và tên} & \textbf{Số điện thoại} & \textbf{Khoa} & \textbf{Chữ ký} \\ \hline
+Vũ Ngọc Thanh Sang & & Công nghệ thông tin & \\ \hline
+\end{tabularx}
+\endgroup
+
+\section{Tình hình nghiên cứu liên quan đến đề tài}
+\subsection{Nền tảng phương pháp}
+Random Forest kết hợp nhiều cây được huấn luyện với lấy mẫu bootstrap và lựa chọn ngẫu nhiên đặc trưng để tạo bộ phân loại tổng hợp \cite{breiman}. Với dữ liệu mạng dạng bảng, cách tiếp cận này tạo một mốc đối chứng phù hợp để khảo sát riêng một yếu tố thiết kế. Trọng số lớp làm thay đổi mức đóng góp của các mẫu thuộc từng lớp trong quá trình học; tác động của nó cần được đo theo lớp.
+
+He và Garcia tổng hợp các vấn đề, phương pháp và chỉ số cho học từ dữ liệu mất cân bằng \cite{hegarcia}. Đánh giá cần tính đến lớp ít mẫu và chi phí sai phân loại. Vì vậy, đề tài sử dụng macro-F1 làm chỉ số chính, đồng thời trình bày recall và precision riêng để quan sát trường hợp tăng phát hiện nhưng cũng tăng cảnh báo sai.
+
+SHAP biểu diễn đóng góp của đặc trưng vào một đầu ra dự đoán theo khuôn khổ giá trị Shapley \cite{shap2017}. TreeExplainer hỗ trợ cách giải thích này cho mô hình cây \cite{treeshap}. Đóng góp SHAP mô tả hành vi của mô hình theo dữ liệu nền đã chọn, không tự chứng minh quan hệ nhân quả giữa đặc trưng mạng và tấn công.
+
+\subsection{Nghiên cứu trong nước}
+Lê Anh Quân và cộng sự so sánh các mô hình học sâu trên UNSW-NB15, gồm MLP, RNN, CNN, LSTM, BiLSTM, GRU, Autoencoder và Transformer \cite{quan2025}. Công trình đăng tại Tạp chí Khoa học Đại học Cần Thơ cho thấy hiệu năng và thời gian huấn luyện đều cần được xem xét khi lựa chọn mô hình. Đề tài của nhóm tập trung vào mô hình cây và ảnh hưởng của trọng số lớp. Điểm công bố của công trình không được đối chiếu trực tiếp với điểm của nhóm khi chưa thống nhất bộ chia, nhãn và quy trình đánh giá.
+
+\subsection{Nghiên cứu quốc tế trên UNSW-NB15}
+UNSW-NB15 được Moustafa và Slay xây dựng làm bộ dữ liệu đánh giá IDS với lưu lượng bình thường và nhiều loại tấn công \cite{unsw2015}. Zoghi và Serpen phân tích bằng trực quan hóa và chỉ ra cả mất cân bằng lẫn chồng lấn lớp \cite{zoghi}. Hai hiện tượng này có thể cùng làm lớp hiếm khó nhận diện, nên tăng trọng số chưa chắc giải quyết được mọi trường hợp.
+
+Disha và Waheed sử dụng Random Forest có trọng số trong lựa chọn đặc trưng cho các mô hình IDS trên UNSW-NB15 và TON\_IoT \cite{disha}. Công trình là căn cứ cho tính khả thi của trọng số trong bối cảnh mạng, nhưng thiết kế chính là phân loại nhị phân và lựa chọn đặc trưng. Đề tài hiện tại tập trung so sánh trực tiếp ba chế độ trọng số trong bài toán mười lớp, với tập đặc trưng và cấu hình cây giữ cố định.
+
+Pospíchal và cộng sự nghiên cứu Random Forest, lựa chọn đặc trưng và cân bằng lớp trên năm bài toán tấn công--bình thường tách riêng \cite{pospichal}. Công trình nhấn mạnh sự đánh đổi precision--recall và cho thấy tái cân bằng không có lợi đồng đều ở mọi loại tấn công. Đề tài kế thừa nguyên tắc đánh giá theo lớp, đồng thời giới hạn biến can thiệp ở trọng số để giảm số yếu tố thay đổi cùng lúc.
+
+Agrawal và Mahapatra kết hợp Random Forest với SHAP và công bố accuracy khoảng 88\% \cite{agrawal}. Đây là bài nhóm đã phân tích ở giữa kỳ. Sự khác nhau giữa chỉ số tổng hợp và kết quả theo lớp trong bài tạo động lực cho câu hỏi cuối kỳ; các số công bố của bài không được dùng làm kết quả thực nghiệm của nhóm.
+
+\subsection{Vị trí và đóng góp dự kiến của đề tài}
+Đề tài không đặt tính mới ở việc lần đầu ghép Random Forest với SHAP vì các ứng dụng liên quan đã được công bố. Đóng góp dự kiến ở quy mô sinh viên là một phép so sánh có thể chạy lại: cùng dữ liệu, cùng tập đặc trưng, cùng cấu hình cây và chỉ thay đổi chế độ trọng số. Kết quả được phân tích theo lớp và giải thích trên cùng tập mẫu. Trường hợp trọng số không cải thiện vẫn là kết quả cần báo cáo.
+
+\begingroup\small\linespread{1}\selectfont
+\begin{longtable}{|L{3.1cm}|L{5cm}|L{6.8cm}|}
+\caption{Đối chiếu một số công trình với phạm vi đề xuất}\label{tab:related}\\
+\hline
+\textbf{Công trình} & \textbf{Nội dung liên quan} & \textbf{Điểm phân biệt trong đề tài} \\ \hline\endhead
+Zoghi và Serpen \cite{zoghi} & Phân tích mất cân bằng và chồng lấn UNSW-NB15. & Đo ảnh hưởng trọng số bằng recall/F1; giữ chồng lấn như giới hạn cần thảo luận. \\ \hline
+Disha và Waheed \cite{disha} & Random Forest có trọng số để chọn đặc trưng; IDS nhị phân. & So sánh ba cấu hình trong phân loại mười lớp, giữ cùng bộ đặc trưng. \\ \hline
+Pospíchal và cộng sự \cite{pospichal} & Đánh giá theo loại tấn công, kết hợp cân bằng và chọn đặc trưng. & Giữ bộ đặc trưng và cấu hình cây để khảo sát riêng trọng số. \\ \hline
+Agrawal và Mahapatra \cite{agrawal} & Random Forest và các hình giải thích SHAP. & Công bố ánh xạ nhãn, loại định danh/nhãn khỏi đầu vào và đánh giá từng lớp. \\ \hline
+\end{longtable}
+\endgroup
+
+\section{Tính cấp thiết của đề tài}
+Một IDS có accuracy cao vẫn có thể bỏ sót lớp tấn công ít mẫu. Việc chỉ trình bày chỉ số chung khiến người đọc khó biết mô hình hoạt động ra sao trên từng loại tấn công. Cần một quy trình đánh giá vừa kiểm tra lớp hiếm, vừa ghi nhận cảnh báo sai trên lưu lượng bình thường.
+
+Trọng số lớp có thể khảo sát trực tiếp trên mô hình cây mà không tạo mẫu tổng hợp hoặc thay đổi số bản ghi. Tuy nhiên, lợi ích không được bảo đảm khi lớp chồng lấn hoặc dữ liệu chưa đại diện cho mạng triển khai. Thí nghiệm đề xuất giúp nhóm lựa chọn cấu hình dựa trên bằng chứng thay vì mặc định tái cân bằng luôn tốt.
+
+Trong đào tạo CNTT, đề tài kết nối việc đặt câu hỏi, thiết kế đối chứng, phân tích sai số và giải thích mô hình. Sản phẩm có thể dùng làm bài thực hành tái lập nghiên cứu; khả năng sử dụng với lưu lượng thực tế cần được kiểm định trong nghiên cứu khác.
+
+\section{Mục tiêu đề tài}
+\subsection{Mục tiêu chung}
+Xây dựng và đánh giá quy trình thực nghiệm nhằm xác định ảnh hưởng của ba chế độ trọng số lớp đến hiệu năng phân loại mười lớp của Random Forest trên UNSW-NB15, đồng thời sử dụng SHAP phân tích sự thay đổi trong giải thích dự đoán.
+
+\subsection{Mục tiêu cụ thể}
+\begin{enumerate}
+\item Chuẩn bị dữ liệu, ánh xạ nhãn và tiền xử lý có thể chạy lại, tách riêng tập phát triển và kiểm tra.
+\item So sánh ba chế độ trọng số khi giữ nguyên dữ liệu, cấu trúc cây và hạt giống tương ứng.
+\item Báo cáo macro-F1, precision/recall/F1 theo lớp, cảnh báo sai, thời gian và độ biến thiên giữa các lần chạy.
+\item Sinh SHAP trên cùng tập mẫu và dữ liệu nền; phân tích các trường hợp đúng/sai ở lớp ít mẫu.
+\item Đóng gói mã nguồn, cấu hình, nhật ký và hướng dẫn để người khác kiểm tra được kết luận.
+\end{enumerate}
+
+\subsection{Câu hỏi nghiên cứu}
+\begin{description}[style=nextline,leftmargin=0cm]
+\item[RQ1.] So với không trọng số, balanced và balanced\_subsample làm thay đổi macro-F1 và recall của các lớp ít mẫu như thế nào?
+\item[RQ2.] Mức thay đổi recall đi kèm thay đổi nào về precision, tỷ lệ cảnh báo sai và thời gian huấn luyện/suy luận?
+\item[RQ3.] Trên cùng tập mẫu và dữ liệu nền, các chế độ trọng số có dựa vào những đặc trưng khác nhau theo giải thích SHAP hay không?
+\end{description}
+Giả thuyết định hướng là trọng số có thể tăng mức chú ý tới lớp ít mẫu, nhưng hiệu quả phụ thuộc từng lớp và có thể đánh đổi với cảnh báo sai. Nhóm không khẳng định giả thuyết được ủng hộ trước khi có kết quả đo.
+
+\section{Đối tượng và phạm vi nghiên cứu}
+\subsection{Đối tượng nghiên cứu}
+Đối tượng dữ liệu là các luồng mạng trong hai tệp phân chia chuẩn UNSW-NB15. Đối tượng phương pháp là Random Forest đa lớp với ba chế độ trọng số; SHAP giải thích mô hình hậu huấn luyện. Đầu ra là tên loại lưu lượng trong \code{attack\_cat}, gồm Normal và chín loại tấn công.
+
+\subsection{Phạm vi dữ liệu và thực nghiệm}
+Theo nguồn UNSW, tập huấn luyện có 175.341 mẫu và tập kiểm tra có 82.332 mẫu \cite{unswdata}. Đây là kích thước công bố, chưa phải số nhóm xác nhận sau tải. Trong N1, nhóm đối chiếu số dòng, nhãn, lược đồ và dấu kiểm tra tệp; sai khác phải được ghi nhận trước huấn luyện.
+
+\code{attack\_cat} chỉ dùng làm nhãn. Cột \code{label} chứa thông tin nhị phân và \code{id} là định danh nên bị loại khỏi đầu vào. Biến phân loại gồm \code{proto}, \code{service}, \code{state}; biến số có \code{sbytes}, \code{rate}, \code{sttl}, \code{dttl}, \code{dur}, \code{ct\_state\_ttl} cùng các cột lưu lượng hợp lệ khác.
+
+Nhóm lớp ít mẫu được xác định trước bằng tần suất dưới 2\% trong tập huấn luyện, không chọn dựa trên điểm kiểm tra. Phân bố từng lớp và quy tắc thống nhất tên Backdoor/Backdoors, nếu khác chính tả giữa nguồn, được ghi trong từ điển dữ liệu.
+
+\subsection{Giới hạn}
+Thí nghiệm ngoại tuyến trên dữ liệu công khai, không thu thập gói tin từ mạng người dùng hoặc triển khai IDS thời gian thực. Học sâu, SMOTE và chọn đặc trưng không là biến can thiệp trong so sánh chính. Kết luận giới hạn ở bộ chia và cấu hình công bố, chưa suy ra khả năng phát hiện loại tấn công mới ngoài các lớp đã huấn luyện.
+
+\section{Phương pháp nghiên cứu}
+Đề tài xây dựng một thực nghiệm so sánh có kiểm soát, tập trung vào ảnh hưởng của trọng số lớp. SHAP được sử dụng để diễn giải mô hình sau huấn luyện. Thuyết minh trình bày công việc và sản phẩm dự kiến; các chỉ số hiệu năng sẽ được xác định sau khi thực hiện thí nghiệm.
+
+\subsection{Cách tiếp cận và nguồn dữ liệu}
+Đề tài kết hợp nghiên cứu tài liệu và thực nghiệm đối chứng. Dữ liệu lấy từ liên kết trên trang UNSW \cite{unswdata}, giữ nguyên bản thô cùng ngày tải và SHA-256. Tập kiểm tra không tham gia học phép biến đổi, chọn cấu hình hoặc sửa lỗi theo điểm số. Các quyết định xử lý được xác lập trên phần huấn luyện trước lần đánh giá cuối.
+
+Nhóm kiểm tra trùng dòng trong từng tập và giao nhau về vectơ đầu vào giữa hai tập. Bộ chia chuẩn được giữ trong đánh giá chính; tỷ lệ trùng và nhãn mâu thuẫn được báo cáo như giới hạn benchmark. Điểm số trên bộ chia này chưa chứng minh khái quát hóa sang các mạng độc lập.
+
+\subsection{Tiền xử lý và phân chia dữ liệu}
+\begin{enumerate}
+\item Kiểm tra kiểu dữ liệu, thiếu/vô hạn và tần suất nhãn; lập ánh xạ tên lớp rõ ràng.
+\item Tách \code{attack\_cat} làm đầu ra; loại \code{label}, \code{id} khỏi đầu vào.
+\item Điền thiếu biến số bằng trung vị học từ phần huấn luyện của mỗi lượt chia; biến phân loại dùng mức “không rõ”. One-hot encoding xử lý được danh mục mới. Không bắt buộc chuẩn hóa biến số vì cây không cần thang đo chung để tách nút.
+\item Tạo 03 lượt kiểm định chéo phân tầng trong tập huấn luyện chuẩn. Bản ghi có cùng vectơ đầu vào được gom cùng nhóm để tránh trùng giữa phần học và thẩm định. Nếu một lớp không đủ ba nhóm độc lập, giảm còn hai lượt và công bố lý do.
+\item Lưu chỉ số dòng các lượt chia. Ba mô hình dùng cùng lượt chia; tiền xử lý và trọng số chỉ được học trên phần huấn luyện tương ứng.
+\end{enumerate}
+
+\subsection{Thiết kế đối chứng về trọng số lớp}
+Cấu hình chung dự kiến: 200 cây, \code{max\_depth=20}, \code{min\_samples\_leaf=2}, \code{max\_features=sqrt}, bootstrap bật và tiêu chí Gini. Cấu hình được cố định để tách ảnh hưởng trọng số, không được xem là tối ưu. Nếu pilot buộc đổi vì tài nguyên, cả ba nhánh cùng thay đổi và ghi nhận trước khi mở kết quả kiểm tra cuối.
+
+\begin{table}[H]
+\centering
+\caption{Ba nhánh thực nghiệm; định nghĩa chế độ theo tài liệu scikit-learn \cite{sklearn}.}\small
+\begingroup\small\linespread{1}\selectfont
+\begin{tabularx}{\textwidth}{|C{1cm}|L{4.1cm}|Y|}
+\hline
+\textbf{Mã} & \textbf{Chế độ class\_weight} & \textbf{Vai trò} \\ \hline
+RF0 & \code{None} & Đối chứng; các mẫu có cùng trọng số ban đầu. \\ \hline
+RF1 & \code{balanced} & Trọng số nghịch đảo tần suất lớp trên phần dữ liệu dùng để học. \\ \hline
+RF2 & \code{balanced\_subsample} & Tính lại trọng số theo mẫu bootstrap từng cây. \\ \hline
+\end{tabularx}
+\endgroup
+\end{table}
+
+Với balanced, trọng số lớp $k$ là
+\begin{equation}
+w_k=\frac{N}{K\,n_k},\qquad K=10,
+\end{equation}
+với $N$ là số mẫu trong phần huấn luyện hiện tại và $n_k$ là số mẫu lớp $k$. Balanced\_subsample áp dụng cách tính theo mẫu bootstrap tương ứng \cite{sklearn}. Trọng số thay đổi cách học, không tăng số bản ghi lớp hiếm.
+
+Sau khi khóa quy trình, mỗi nhánh được huấn luyện trên toàn bộ tập huấn luyện chuẩn với năm seed chung $\{11,23,37,51,79\}$. Lưu đủ 15 mô hình và dự đoán, không chọn seed tốt nhất theo điểm kiểm tra. Độ biến thiên qua seed phản ánh ngẫu nhiên thuật toán trên cùng dữ liệu, không thay thế kiểm định ở bộ dữ liệu độc lập.
+
+\subsection{Chỉ số và cách phân tích kết quả}
+Với mỗi lớp $k$, xác định $TP_k$, $FP_k$, $FN_k$ theo cách một lớp so với phần còn lại:
+\begin{align}
+P_k&=\frac{TP_k}{TP_k+FP_k}, & R_k&=\frac{TP_k}{TP_k+FN_k},\\
+F1_k&=\frac{2P_kR_k}{P_k+R_k}, & \mathrm{MacroF1}&=\frac{1}{K}\sum_{k=1}^{K}F1_k.
+\end{align}
+Mẫu số bằng không được ghi rõ và quy ước chỉ số bằng 0 khi tổng hợp. Accuracy và weighted-F1 được báo cáo bổ sung. Ma trận nhầm lẫn có bản đếm và bản chuẩn hóa theo hàng.
+
+Tỷ lệ cảnh báo sai được đo trên mẫu Normal bị gán thành bất kỳ lớp tấn công nào:
+\begin{equation}
+\mathrm{FAR}=\frac{\#\{y=\mathrm{Normal},\ \hat y\ne\mathrm{Normal}\}}{\#\{y=\mathrm{Normal}\}}.
+\end{equation}
+Báo cáo trung bình và độ lệch chuẩn qua năm seed, chênh lệch RF1--RF0 và RF2--RF0 theo cùng seed. Phân tích riêng các lớp có tần suất huấn luyện dưới 2\%, gồm trường hợp recall tăng nhưng precision giảm.
+
+Dự kiến bootstrap phân tầng theo nhãn 1.000 lần trên dự đoán của seed 11, dùng cùng chỉ số lấy mẫu cho ba nhánh. Khoảng percentile 95\% của chênh lệch macro-F1 và FAR chỉ là phân tích bổ sung về độ bất định mẫu. Lớp hiếm và bản ghi phụ thuộc/trùng lặp có thể làm khoảng này thiếu ổn định; không diễn giải là kiểm định trên các mạng độc lập.
+
+Thời gian huấn luyện, suy luận theo lô và SHAP được đo riêng trên cùng phần cứng, ghi CPU, RAM, phiên bản, số luồng và kích thước lô. Suy luận được làm nóng rồi lặp 20 lần trên cùng lô 1.000 mẫu; báo cáo trung vị ms/mẫu, tách tiền xử lý. Phép đo này không chứng minh hệ thống thời gian thực.
+
+\subsection{Giải thích mô hình bằng SHAP}
+Dùng TreeExplainer cho ba mô hình RF0/RF1/RF2 có seed 11, được chọn trước để giới hạn chi phí giải thích; điểm hiệu năng vẫn tổng hợp đủ năm seed. Lấy 100 mẫu nền từ tập huấn luyện bằng seed 11 và lưu cố định chỉ số dòng \cite{treeshap}. Sau khi khóa mô hình, lấy tối đa 50 mẫu mỗi lớp từ tập kiểm tra để giải thích; lớp ít hơn 50 mẫu lấy toàn bộ. Cả ba nhánh dùng cùng mẫu và nền. Nếu cần giảm số mẫu vì tài nguyên, áp dụng đồng đều và công bố quy mô.
+
+SHAP tính cho đầu ra xác suất từng lớp với chế độ interventional. Kiểm tra cộng tính
+\begin{equation}
+f_k(x)=E[f_k(X)]+\sum_{j=1}^{p}\phi_{j,k}(x)
+\end{equation}
+theo đúng thứ tự \code{classes\_}, sai số cho phép $10^{-5}$. Đầu ra là xác suất mô hình ước lượng, chưa xem là rủi ro đã hiệu chỉnh. Cộng đóng góp các cột one-hot cùng biến gốc trước khi dựng hình.
+
+Bảng top-10 dùng trung bình trị tuyệt đối SHAP trong từng lớp; tổng hợp toàn cục đặt trọng số bằng nhau cho các lớp. Mẫu minh họa được chọn theo quy tắc định trước: lấy chỉ số đầu tiên trong nhóm lớp ít mẫu thỏa mỗi loại đúng/sai, tránh chỉ chọn ví dụ đẹp. Waterfall ghi lớp được giải thích, giá trị nền, đầu ra và đóng góp. Không có trường hợp phù hợp thì ghi nhận, không tạo kết quả giả.
+
+\subsection{Quy trình tổng thể và tính tái lập}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+b/.style={draw,rounded corners=2pt,align=center,text width=11.4cm,minimum height=0.8cm,font=\small},
+a/.style={-{Latex[length=2mm]},thick},node distance=0.45cm]
+\node[b] (raw) {Dữ liệu UNSW-NB15 và từ điển dữ liệu\\Kiểm tra nhãn, định danh, trùng lặp và dấu kiểm tra tệp};
+\node[b,below=of raw] (train) {Tập huấn luyện: kiểm định chéo và học tiền xử lý\\Khóa cấu hình, seed và kế hoạch đánh giá};
+\node[b,below=of train] (rf) {Ba nhánh Random Forest\\RF0: None\quad RF1: balanced\quad RF2: balanced\_subsample};
+\node[b,below=of rf] (test) {Đánh giá cuối trên tập kiểm tra giữ riêng\\Macro-F1, từng lớp, FAR, thời gian và độ biến thiên};
+\node[b,below=of test] (shap) {SHAP trên cùng mẫu và dữ liệu nền\\Phân tích lỗi, đóng gói mã, kết quả và giới hạn};
+\draw[a] (raw)--(train);\draw[a] (train)--(rf);\draw[a] (rf)--(test);\draw[a] (test)--(shap);
+\end{tikzpicture}
+\caption{Quy trình dự kiến do nhóm xây dựng; tập kiểm tra không tham gia huấn luyện hoặc chọn cấu hình.}
+\end{figure}
+
+Mỗi lần chạy lưu cấu hình, seed, lược đồ đặc trưng, ánh xạ nhãn, chỉ số và dự đoán. Mã có các bước chuẩn bị dữ liệu, huấn luyện, đánh giá, sinh hình và tệp khóa phiên bản. Kiểm tra cột nhãn trong đầu vào, học tiền xử lý ngoài tập huấn luyện, sai thứ tự lớp và sai tổng SHAP trước khi công bố.
+
+\section{Nội dung nghiên cứu và tiến độ thực hiện}\label{sec:progress}
+\subsection{Nội dung nghiên cứu}\label{sec:contents}
+\begin{description}[style=nextline,leftmargin=0cm]
+\item[N1 -- Tổng quan và dữ liệu.] Hoàn thiện câu hỏi, tổng hợp công trình; tải và kiểm tra dữ liệu, lược đồ, nhãn, trùng lặp. Sản phẩm: tổng quan, từ điển và bộ chia. Đáp ứng mục tiêu 1.
+\item[N2 -- Thí nghiệm đối chứng.] Cài đặt tiền xử lý và ba chế độ; kiểm định chéo, pilot và khóa cấu hình; chạy mô hình cuối. Sản phẩm: mã, cấu hình và mô hình. Đáp ứng mục tiêu 2.
+\item[N3 -- Đánh giá.] Tính chỉ số, FAR, thời gian, độ biến thiên và bootstrap; đối chiếu các nhánh. Sản phẩm: bảng, ma trận và nhận xét trả lời RQ1--RQ2. Đáp ứng mục tiêu 3.
+\item[N4 -- Giải thích.] Tính SHAP trên cùng nền/mẫu, kiểm tra cộng tính, phân tích đặc trưng và lỗi. Sản phẩm: hình/bảng có tên lớp, nhận xét trả lời RQ3. Đáp ứng mục tiêu 4.
+\item[N5 -- Tổng hợp và bàn giao.] Kết nối kết quả với câu hỏi, nêu giới hạn, rà trích dẫn, đóng gói mã và hướng dẫn. Đáp ứng mục tiêu 5. Điều phối và viết thuyết minh được tính trong gói này, không dự toán trùng tiền công.
+\end{description}
+
+\subsection{Tiến độ trong 12 tuần}
+Mốc tuần là thời gian tương đối trong kế hoạch tại Mục~\ref{sec:progress}; ngày bắt đầu và kết thúc được điền theo lịch học phần và hồ sơ đăng ký.
+
+\begingroup\small\linespread{1}\selectfont
+\begin{longtable}{|C{0.8cm}|C{1.3cm}|L{5cm}|L{4.1cm}|L{3.1cm}|}
+\caption{Kế hoạch và sản phẩm theo giai đoạn}\\
+\hline
+\textbf{Mã} & \textbf{Tuần} & \textbf{Công việc chính} & \textbf{Sản phẩm kiểm tra được} & \textbf{Phụ trách} \\ \hline\endhead
+N1 & 1--2 & Tổng quan; kiểm tra dữ liệu, nhãn và bộ chia. & Tổng quan, từ điển và thống kê chất lượng. & Phúc; Lý Nguyễn. \\ \hline
+N2 & 3--4 & Lập pipeline; kiểm định chéo, pilot và khóa cấu hình. & Mã ba nhánh và cấu hình được kiểm tra. & Lý Nguyễn; Nhân. \\ \hline
+N2 & 5--6 & Chạy 15 mô hình với năm seed chung; lưu dự đoán. & Mô hình, nhật ký và dự đoán. & Lý Nguyễn; Nhân. \\ \hline
+N3 & 7--8 & Tính chỉ số, thời gian, bootstrap; phân tích lớp khó. & Bảng theo lớp, ma trận và chênh lệch đối chứng. & Nhân; Nguyên. \\ \hline
+N4 & 9--10 & Tính/kiểm tra SHAP, top đặc trưng và mẫu đúng/sai. & Mẫu cố định, hình và phân tích giải thích. & Nguyên; Phúc. \\ \hline
+N5 & 11--12 & Kiểm tra kết luận, tài liệu hóa và bàn giao. & Báo cáo, kho mã và hướng dẫn. & Phúc; cả nhóm. \\ \hline
+\end{longtable}
+\endgroup
+
+\subsection{Rủi ro và phương án xử lý}
+\begin{itemize}
+\item \textbf{Nguồn tải thay đổi:} ghi ngày, dấu kiểm tra và số dòng; chỉ dùng bản thay thế sau khi xác nhận đúng hai tệp chuẩn.
+\item \textbf{Thiếu RAM hoặc SHAP lâu:} giới hạn luồng, chạy tuần tự và giảm đồng đều mẫu giải thích; giữ đầy đủ tập đánh giá.
+\item \textbf{Lớp hiếm ít mẫu:} công bố support và độ biến thiên, tránh suy rộng từ thay đổi vài mẫu.
+\item \textbf{Không cải thiện:} công bố kết quả âm, không chọn seed hoặc sửa câu hỏi theo điểm kiểm tra.
+\item \textbf{Sai diễn giải SHAP:} kiểm tra lớp, nền và cộng tính; không coi đóng góp là bằng chứng nhân quả.
+\end{itemize}
+
+\section{Sản phẩm khoa học và công nghệ của đề tài}
+Các sản phẩm sau là dự kiến, ngoài báo cáo tổng kết. Chất lượng dựa trên khả năng kiểm tra và tái lập so sánh; không cam kết ngưỡng F1 khi chưa thực nghiệm.
+\begingroup\small\linespread{1}\selectfont
+\begin{longtable}{|C{0.8cm}|L{3.5cm}|L{8cm}|C{2.35cm}|}
+\caption{Sản phẩm và yêu cầu chất lượng}\\
+\hline
+\textbf{STT} & \textbf{Sản phẩm} & \textbf{Yêu cầu chất lượng} & \textbf{Số lượng} \\ \hline\endhead
+1 & Bộ quy trình dữ liệu & Từ điển, nhãn, bộ chia, dấu kiểm tra và thống kê chất lượng; không dùng nhãn/id làm đầu vào. & 01 bộ \\ \hline
+2 & Mã nguồn và mô hình & Có RF0/RF1/RF2, cấu hình chung, năm seed, mã đánh giá/sinh hình và hướng dẫn chạy lại. & 01 bộ \\ \hline
+3 & Bộ kết quả so sánh & Macro-F1, từng lớp, FAR, thời gian, ma trận, nhật ký và dự đoán để kiểm tra số liệu. & 01 bộ \\ \hline
+4 & Bộ giải thích SHAP & Có mẫu, nền, ánh xạ lớp, kiểm tra cộng tính, hình global/local và giới hạn. & 01 bộ \\ \hline
+5 & Bản thảo bài nghiên cứu & Câu hỏi, phương pháp, kết quả đã đo, giới hạn và trích dẫn IEEE; cân nhắc gửi hội nghị sinh viên sau khi có kết quả và ý kiến hướng dẫn. & 01 bản \\ \hline
+\end{longtable}
+\endgroup
+
+Nhóm cam kết không sao chép sản phẩm công trình khác; thuật toán và dữ liệu kế thừa được trích dẫn. Kết quả nhóm đo được phân biệt với số công bố. Hỗ trợ từ AI trong tìm kiếm, lập trình hoặc diễn đạt phải được nhóm kiểm chứng và giải thích khi được yêu cầu.
+
+\section{Khả năng ứng dụng và phát triển của đề tài}
+Quy trình trước mắt dùng làm bài thực hành về đánh giá dữ liệu mất cân bằng trong an toàn thông tin hoặc học máy. Bảng theo lớp và SHAP giúp người học quan sát khi tăng recall đi kèm tăng cảnh báo sai. Mã, cấu hình và hướng dẫn được bàn giao cho giảng viên hoặc nhóm nghiên cứu cùng điều kiện sử dụng dữ liệu gốc.
+
+Hướng phát triển là kiểm định trên bộ dữ liệu độc lập, khảo sát hiệu chỉnh xác suất và so sánh thêm mô hình. Triển khai trong mạng được phép cần đánh giá riêng về độ trễ toàn hệ thống và quy trình cảnh báo. Thuyết minh không đề nghị bảo hộ thuật toán mới hoặc khẳng định mô hình đã sẵn sàng vận hành.
+
+\section{Kinh phí thực hiện đề tài NCKH của sinh viên}
+\subsection{Tổng kinh phí và căn cứ dự toán}
+Tổng dự toán: \textbf{45.000.000 đồng} (bằng chữ: \textbf{Bốn mươi lăm triệu đồng}). Nguồn dự kiến đề nghị Trường hỗ trợ: 45.000.000 đồng; nguồn khác: 0 đồng. Đây là tình huống dự toán giả định phục vụ bài tập học phần, chưa có quyết định cấp kinh phí hoặc phát sinh chi thực tế.
+
+Khối lượng và đơn giá do nhóm xây dựng để minh họa một kế hoạch nghiên cứu trong 12 tuần; không phải báo giá nhà cung cấp hoặc định mức đã được phê duyệt. Chi và nguồn hỗ trợ thực tế phải điều chỉnh theo quy định Trường khi xét duyệt. Một công quy đổi bằng 08 giờ; 88 công tương ứng 704 giờ, trung bình khoảng 15 giờ mỗi thành viên mỗi tuần. Mỗi người dự kiến 22 công, với đơn giá giả định 400.000 đồng/công, tương ứng 8.800.000 đồng.
+
+\begin{table}[H]
+\centering
+\caption{Dự toán giả định theo bốn nhóm chi, đơn vị là đồng.}
+\begingroup\small\linespread{1}\selectfont
+\begin{tabularx}{\textwidth}{|C{0.7cm}|Y|>{\raggedleft\arraybackslash}p{3cm}|}
+\hline
+\textbf{TT} & \textbf{Nội dung chi} & \textbf{Kinh phí (đồng)} \\ \hline
+1 & Tiền công thực hiện đề tài (88 công) & 35.200.000 \\ \hline
+2 & Thuê khoán chuyên môn: rà soát độc lập & 2.000.000 \\ \hline
+3 & Vật tư, dụng cụ lưu trữ và văn phòng phẩm & 2.500.000 \\ \hline
+4 & Chi phí khác: CPU, lưu trữ và in báo cáo & 5.300.000 \\ \hline
+& \textbf{Tổng dự toán} & \textbf{45.000.000} \\ \hline
+\end{tabularx}
+\endgroup
+\end{table}
+
+% BUDGET_DETAIL_START
+\subsection{Giải trình chi tiết trong báo cáo}
+\begingroup\small\linespread{1}\selectfont
+\begin{longtable}{|L{7.1cm}|C{1.3cm}|C{1.7cm}|>{\raggedleft\arraybackslash}p{2.1cm}|>{\raggedleft\arraybackslash}p{2.1cm}|}
+\caption{Chi tiết dự toán giả định, đơn vị tiền tệ là đồng}\\
+\hline
+\textbf{Công việc hoặc khoản chi} & \textbf{Đơn vị} & \textbf{Số lượng} & \textbf{Đơn giá} & \textbf{Thành tiền} \\ \hline\endhead
+N1 -- Trương Trọng Phúc & Công & 12 & 400.000 & 4.800.000 \\ \hline
+N1 -- Lý Nguyễn & Công & 6 & 400.000 & 2.400.000 \\ \hline
+N2 -- Lý Nguyễn & Công & 16 & 400.000 & 6.400.000 \\ \hline
+N2 -- Nguyễn Thành Nhân & Công & 9 & 400.000 & 3.600.000 \\ \hline
+N3 -- Nguyễn Thành Nhân & Công & 13 & 400.000 & 5.200.000 \\ \hline
+N3 -- Đàm Hào Nguyên & Công & 6 & 400.000 & 2.400.000 \\ \hline
+N4 -- Đàm Hào Nguyên & Công & 12 & 400.000 & 4.800.000 \\ \hline
+N5 -- Trương Trọng Phúc & Công & 10 & 400.000 & 4.000.000 \\ \hline
+N5 -- Đàm Hào Nguyên & Công & 4 & 400.000 & 1.600.000 \\ \hline
+Rà soát độc lập quy trình và kết quả & Buổi & 2 & 1.000.000 & 2.000.000 \\ \hline
+SSD ngoài dự kiến 2 TB & Cái & 1 & 2.000.000 & 2.000.000 \\ \hline
+Văn phòng phẩm & Gói & 1 & 500.000 & 500.000 \\ \hline
+CPU thuê bổ sung & Giờ & 200 & 20.000 & 4.000.000 \\ \hline
+Lưu trữ sao lưu trên đám mây & Tháng & 3 & 200.000 & 600.000 \\ \hline
+In màu và đóng quyển báo cáo tổng kết & Bộ & 4 & 175.000 & 700.000 \\ \hline
+\multicolumn{4}{|r|}{\textbf{Tổng dự toán}} & \textbf{45.000.000} \\ \hline
+\end{longtable}
+\endgroup
+
+Phân bổ tiền công: N1 là 7.200.000 đồng; N2 là 10.000.000 đồng; N3 là 7.600.000 đồng; N4 là 4.800.000 đồng; N5 là 5.600.000 đồng. N5 đã gồm điều phối và tổng hợp, không cộng thêm thù lao chủ nhiệm. Nhóm sử dụng dữ liệu mở và máy tính cá nhân, không tính tiền mua dữ liệu, máy tính hoặc GPU.
+
+Thuê khoán chuyên môn dự kiến 02 buổi rà soát độc lập, mỗi buổi 1.000.000 đồng: một buổi kiểm tra quy trình đánh giá, một buổi góp ý cách diễn giải kết quả và đóng gói sản phẩm. Đây là dịch vụ hỗ trợ dự kiến; nhóm tự thực hiện thí nghiệm và chịu trách nhiệm phương pháp, mã nguồn và kết luận.
+
+Nhóm dự kiến dành 2.500.000 đồng cho vật tư, gồm 2.000.000 đồng mua ổ SSD ngoài 2~TB để lưu mô hình và kết quả thí nghiệm, cùng 500.000 đồng cho văn phòng phẩm.
+
+\begin{samepage}
+Trong 5.300.000 đồng chi phí khác, nhóm dự kiến dành 4.000.000 đồng để thuê thêm 200 giờ CPU với đơn giá 20.000 đồng/giờ. Nhóm sẽ dùng thời lượng này để chạy thử, kiểm định chéo, huấn luyện ba cấu hình Random Forest và tính giá trị SHAP.
+
+Khoản còn lại gồm 600.000 đồng để sao lưu dữ liệu trong ba tháng (200.000 đồng/tháng) và 700.000 đồng để in màu, đóng quyển bốn bộ báo cáo tổng kết (175.000 đồng/bộ).
+
+Không dự toán công tác, khảo sát thực địa, tổ chức hội thảo hoặc phí công bố. Khi điều chỉnh khối lượng hay đơn giá, nhóm cập nhật lại bảng tổng hợp và thuyết minh trước khi nộp.
+
+% BUDGET_DETAIL_END
+\medskip
+\phantomsection
+\addcontentsline{toc}{section}{Phần ký xác nhận}
+\subsection*{Phần ký xác nhận}
+\noindent Thành phố Hồ Chí Minh, ngày \ldots{} tháng \ldots{} năm \ldots
+\begin{center}
+\begingroup\small\linespread{1}\selectfont
+\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+\textbf{Duyệt của Khoa} & \textbf{Xác nhận của Chủ tịch Hội đồng xét duyệt} & \textbf{Cán bộ hướng dẫn} & \textbf{Chủ nhiệm đề tài} \\[3mm]
+(Ký và ghi rõ họ tên) & (Ký và ghi rõ họ tên) & (Ký và ghi rõ họ tên) & (Ký và ghi rõ họ tên) \\[1.8cm]
+& & Vũ Ngọc Thanh Sang & Trương Trọng Phúc
+\end{tabularx}
+\endgroup
+\vspace{1cm}
+
+\textbf{XÁC NHẬN CỦA TRƯỜNG ĐẠI HỌC SÀI GÒN}\\[2mm]
+\textbf{TL. HIỆU TRƯỞNG}\\[2mm]
+\textbf{TRƯỞNG PHÒNG QUẢN LÝ KHOA HỌC}\\[1.5cm]
+\end{center}
+\end{samepage}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begingroup\raggedright\small
+\begin{thebibliography}{99}
+\bibitem{breiman} L. Breiman, “Random Forests,” \textit{Machine Learning}, vol. 45, pp. 5--32, 2001, doi: \href{https://doi.org/10.1023/A:1010933404324}{10.1023/A:1010933404324}.
+\bibitem{hegarcia} H. He and E. A. Garcia, “Learning from Imbalanced Data,” \textit{IEEE Transactions on Knowledge and Data Engineering}, vol. 21, no. 9, pp. 1263--1284, 2009, doi: \href{https://doi.org/10.1109/TKDE.2008.239}{10.1109/TKDE.2008.239}.
+\bibitem{shap2017} S. M. Lundberg and S.-I. Lee, “A Unified Approach to Interpreting Model Predictions,” in \textit{Advances in Neural Information Processing Systems}, vol. 30, 2017. [Online]. Available: \href{https://papers.nips.cc/paper/2017/hash/8a20a8621978632d76c43dfd28b67767-Abstract.html}{NeurIPS Proceedings}.
+\bibitem{treeshap} S. M. Lundberg \textit{et al.}, “From local explanations to global understanding with explainable AI for trees,” \textit{Nature Machine Intelligence}, vol. 2, pp. 56--67, 2020, doi: \href{https://doi.org/10.1038/s42256-019-0138-9}{10.1038/s42256-019-0138-9}.
+\bibitem{quan2025} L. A. Quân, T. M. Quang, L. P. Khải, T. T. Nguyễn, and P. T. Cang, “Giải pháp phát hiện xâm nhập mạng sử dụng mô hình học sâu,” \textit{Tạp chí Khoa học Đại học Cần Thơ}, vol. 61, no. 3, pp. 42--56, 2025, doi: \href{https://doi.org/10.22144/ctujos.2025.093}{10.22144/ctujos.2025.093}.
+\bibitem{unsw2015} N. Moustafa and J. Slay, “UNSW-NB15: a comprehensive data set for network intrusion detection systems (UNSW-NB15 network data set),” in \textit{Proc. Military Communications and Information Systems Conference (MilCIS)}, pp. 1--6, 2015, doi: \href{https://doi.org/10.1109/MilCIS.2015.7348942}{10.1109/MilCIS.2015.7348942}.
+\bibitem{zoghi} Z. Zoghi and G. Serpen, “UNSW-NB15 computer security dataset: Analysis through visualization,” \textit{Security and Privacy}, vol. 7, no. 1, art. e331, 2024, doi: \href{https://doi.org/10.1002/spy2.331}{10.1002/spy2.331}.
+\bibitem{disha} R. A. Disha and S. Waheed, “Performance analysis of machine learning models for intrusion detection system using Gini Impurity-based Weighted Random Forest (GIWRF) feature selection technique,” \textit{Cybersecurity}, vol. 5, art. 1, 2022, doi: \href{https://doi.org/10.1186/s42400-021-00103-8}{10.1186/s42400-021-00103-8}.
+\bibitem{pospichal} J. Pospíchal, A. Augustín, L. Huraj, P. Střelec, and D. Gabriška, “Random Forest-Based Network Intrusion Detection with Feature Selection and Class Balancing on UNSW-NB15 Traffic,” \textit{Information}, vol. 17, no. 9, art. 836, 2026, doi: \href{https://doi.org/10.3390/info17090836}{10.3390/info17090836}.
+\bibitem{agrawal} N. Agrawal and S. Mahapatra, “Employing Random Forest Machine Learning algorithm for Network Intrusion Detection Systems utilizing UNSW-NB15 dataset with Explainable Artificial Intelligence,” \textit{Procedia Computer Science}, vol. 283, pp. 1800--1809, 2026, doi: \href{https://doi.org/10.1016/j.procs.2026.06.255}{10.1016/j.procs.2026.06.255}. [Online]. Available: \href{https://www.sciencedirect.com/science/article/pii/S1877050926018879}{ScienceDirect}.
+\bibitem{unswdata} UNSW Research, “The UNSW-NB15 Dataset.” [Online]. Available: \url{https://research.unsw.edu.au/projects/unsw-nb15-dataset}. Accessed: Dec. 2, 2026.
+\bibitem{sklearn} scikit-learn developers, “RandomForestClassifier.” [Online]. Available: \href{https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html}{Tài liệu RandomForestClassifier, tham số class\_weight}. Accessed: Dec. 2, 2026.
+\end{thebibliography}
+\endgroup
+\label{LastPage}
+\end{document}
