@@ -1,0 +1,27 @@
+# Local previews and intermediate builds
+/.review_ck/
+/CK/.authoring/*
+!/CK/.authoring/*.py
+!/CK/.authoring/*.mjs
+!/CK/.authoring/budget_data.json
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.xdv
+*.tmp
+~$*
+
+# Local dependencies and credentials
+node_modules/
+__pycache__/
+.venv/
+.env
+.env.*
+*.pem
+*.key
+Thumbs.db
+.DS_Store
