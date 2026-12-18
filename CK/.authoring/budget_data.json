@@ -1,0 +1,201 @@
+{
+  "total": 45000000,
+  "groups": [
+    {
+      "code": 1,
+      "row": 8,
+      "name": "Tiền công thực hiện đề tài",
+      "formula": "=SUM(F9,F12,F15,F18,F20)",
+      "total": 35200000
+    },
+    {
+      "code": 2,
+      "row": 24,
+      "name": "Thuê khoán chuyên môn: rà soát độc lập",
+      "formula": "=F25",
+      "total": 2000000
+    },
+    {
+      "code": 3,
+      "row": 27,
+      "name": "Vật tư, dụng cụ lưu trữ và văn phòng phẩm",
+      "formula": "=SUM(F28:F29)",
+      "total": 2500000
+    },
+    {
+      "code": 4,
+      "row": 31,
+      "name": "Chi phí khác: CPU, lưu trữ và in báo cáo",
+      "formula": "=SUM(F32:F34)",
+      "total": 5300000
+    }
+  ],
+  "costs": [
+    {
+      "row": 10,
+      "group": 1,
+      "work": "N1",
+      "person": "Trương Trọng Phúc",
+      "name": "Trương Trọng Phúc: tổng quan, kiểm tra nhãn và bộ chia",
+      "unit": "Công",
+      "quantity": 12,
+      "rate": 400000,
+      "amount": 4800000
+    },
+    {
+      "row": 11,
+      "group": 1,
+      "work": "N1",
+      "person": "Lý Nguyễn",
+      "name": "Lý Nguyễn: kiểm tra lược đồ và tiền xử lý dữ liệu",
+      "unit": "Công",
+      "quantity": 6,
+      "rate": 400000,
+      "amount": 2400000
+    },
+    {
+      "row": 13,
+      "group": 1,
+      "work": "N2",
+      "person": "Lý Nguyễn",
+      "name": "Lý Nguyễn: xây dựng pipeline và ba cấu hình RF",
+      "unit": "Công",
+      "quantity": 16,
+      "rate": 400000,
+      "amount": 6400000
+    },
+    {
+      "row": 14,
+      "group": 1,
+      "work": "N2",
+      "person": "Nguyễn Thành Nhân",
+      "name": "Nguyễn Thành Nhân: kiểm định chéo, chạy và lưu mô hình",
+      "unit": "Công",
+      "quantity": 9,
+      "rate": 400000,
+      "amount": 3600000
+    },
+    {
+      "row": 16,
+      "group": 1,
+      "work": "N3",
+      "person": "Nguyễn Thành Nhân",
+      "name": "Nguyễn Thành Nhân: chỉ số, thời gian và bootstrap",
+      "unit": "Công",
+      "quantity": 13,
+      "rate": 400000,
+      "amount": 5200000
+    },
+    {
+      "row": 17,
+      "group": 1,
+      "work": "N3",
+      "person": "Đàm Hào Nguyên",
+      "name": "Đàm Hào Nguyên: phân tích lỗi và ma trận nhầm lẫn",
+      "unit": "Công",
+      "quantity": 6,
+      "rate": 400000,
+      "amount": 2400000
+    },
+    {
+      "row": 19,
+      "group": 1,
+      "work": "N4",
+      "person": "Đàm Hào Nguyên",
+      "name": "Đàm Hào Nguyên: SHAP, kiểm tra cộng tính và sinh hình",
+      "unit": "Công",
+      "quantity": 12,
+      "rate": 400000,
+      "amount": 4800000
+    },
+    {
+      "row": 21,
+      "group": 1,
+      "work": "N5",
+      "person": "Trương Trọng Phúc",
+      "name": "Trương Trọng Phúc: điều phối, tổng hợp và đóng gói",
+      "unit": "Công",
+      "quantity": 10,
+      "rate": 400000,
+      "amount": 4000000
+    },
+    {
+      "row": 22,
+      "group": 1,
+      "work": "N5",
+      "person": "Đàm Hào Nguyên",
+      "name": "Đàm Hào Nguyên: tài liệu hóa, kiểm tra hình và bàn giao",
+      "unit": "Công",
+      "quantity": 4,
+      "rate": 400000,
+      "amount": 1600000
+    },
+    {
+      "row": 25,
+      "group": 2,
+      "work": "N3, N5",
+      "name": "Rà soát độc lập quy trình đánh giá và cách diễn giải kết quả",
+      "unit": "Buổi",
+      "quantity": 2,
+      "rate": 1000000,
+      "amount": 2000000
+    },
+    {
+      "row": 28,
+      "group": 3,
+      "work": "N1–N5",
+      "name": "SSD ngoài dự kiến 2 TB để lưu dữ liệu, mô hình và bản sao",
+      "unit": "Cái",
+      "quantity": 1,
+      "rate": 2000000,
+      "amount": 2000000
+    },
+    {
+      "row": 29,
+      "group": 3,
+      "work": "N1–N5",
+      "name": "Văn phòng phẩm phục vụ ghi chép và tổ chức hồ sơ",
+      "unit": "Gói",
+      "quantity": 1,
+      "rate": 500000,
+      "amount": 500000
+    },
+    {
+      "row": 32,
+      "group": 4,
+      "work": "N2–N4",
+      "name": "CPU thuê bổ sung cho pilot, kiểm định chéo, RF và SHAP",
+      "unit": "Giờ",
+      "quantity": 200,
+      "rate": 20000,
+      "amount": 4000000
+    },
+    {
+      "row": 33,
+      "group": 4,
+      "work": "N1–N5",
+      "name": "Lưu trữ đám mây để sao lưu dữ liệu, mô hình và nhật ký",
+      "unit": "Tháng",
+      "quantity": 3,
+      "rate": 200000,
+      "amount": 600000
+    },
+    {
+      "row": 34,
+      "group": 4,
+      "work": "N5",
+      "name": "In màu các hình và đóng quyển báo cáo tổng kết",
+      "unit": "Bộ",
+      "quantity": 4,
+      "rate": 175000,
+      "amount": 700000
+    }
+  ],
+  "days": {
+    "Trương Trọng Phúc": 22,
+    "Lý Nguyễn": 22,
+    "Nguyễn Thành Nhân": 22,
+    "Đàm Hào Nguyên": 22
+  },
+  "hours": 704
+}
